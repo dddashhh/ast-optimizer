@@ -1,0 +1,357 @@
+[
+  {
+    "name": "feature_pipeline.py",
+    "baseline_seconds": [
+      0.0025185089999695265,
+      0.002534512000011091,
+      0.0024930619999850023,
+      0.0024189630000819307,
+      0.002283523999949466,
+      0.0024796120000019073,
+      0.0023389149999957226,
+      0.0023505519999389435,
+      0.002372885999989194
+    ],
+    "optimized_seconds": [
+      0.0017945160000181204,
+      0.0017131959999687751,
+      0.001766784999972515,
+      0.0016681710000057137,
+      0.0016436939999948663,
+      0.0019849959999191924,
+      0.0018145250000998203,
+      0.0016916849999688566,
+      0.001836267000044245
+    ],
+    "baseline_result": {
+      "count": 15000,
+      "total": 674970000,
+      "max": 89995
+    },
+    "optimized_result": {
+      "count": 15000,
+      "total": 674970000,
+      "max": 89995
+    },
+    "optimization": "loop_to_comprehension",
+    "baseline_memory_peak_bytes": [
+      602228,
+      602212,
+      602196,
+      602180,
+      602164,
+      602148,
+      602116,
+      602100,
+      602084
+    ],
+    "optimized_memory_peak_bytes": [
+      601844,
+      601828,
+      601812,
+      601796,
+      601780,
+      601764,
+      601732,
+      601716,
+      601700
+    ],
+    "baseline_current_memory_bytes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "optimized_current_memory_bytes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "baseline_total_calls": 15041,
+    "optimized_total_calls": 41,
+    "baseline_primitive_calls": 15041,
+    "optimized_primitive_calls": 41,
+    "baseline_profile_seconds": 0.004843697000000001,
+    "optimized_profile_seconds": 0.0021481560000000005,
+    "baseline_hotspots": [
+      [
+        "<string>:35(execute)",
+        1,
+        1,
+        2.4695e-05,
+        0.004835455000000001
+      ],
+      [
+        "~:0(<built-in method builtins.exec>)",
+        1,
+        1,
+        2.004e-06,
+        0.004762938
+      ],
+      [
+        "feature_pipeline.py:1(<module>)",
+        1,
+        1,
+        0.0034356490000000003,
+        0.0047609340000000005
+      ],
+      [
+        "~:0(<method 'append' of 'list' objects>)",
+        15002,
+        15002,
+        0.0010964290000000001,
+        0.0010964290000000001
+      ],
+      [
+        "~:0(<built-in method builtins.max>)",
+        1,
+        1,
+        0.000130421,
+        0.000130421
+      ],
+      [
+        "~:0(<built-in method builtins.sum>)",
+        1,
+        1,
+        9.852500000000001e-05,
+        9.852500000000001e-05
+      ],
+      [
+        "__init__.py:183(dumps)",
+        1,
+        1,
+        2.864e-06,
+        2.1742000000000003e-05
+      ],
+      [
+        "encoder.py:183(encode)",
+        1,
+        1,
+        7.4e-06,
+        1.8878e-05
+      ]
+    ],
+    "optimized_hotspots": [
+      [
+        "<string>:35(execute)",
+        1,
+        1,
+        0.000158722,
+        0.002138983
+      ],
+      [
+        "~:0(<built-in method builtins.exec>)",
+        1,
+        1,
+        2.003e-06,
+        0.0018871530000000001
+      ],
+      [
+        "feature_pipeline.py:1(<module>)",
+        1,
+        1,
+        0.0016803290000000002,
+        0.0018851500000000002
+      ],
+      [
+        "~:0(<built-in method builtins.max>)",
+        1,
+        1,
+        0.000105625,
+        0.000105625
+      ],
+      [
+        "~:0(<built-in method builtins.sum>)",
+        1,
+        1,
+        9.8405e-05,
+        9.8405e-05
+      ],
+      [
+        "contextlib.py:402(__enter__)",
+        2,
+        2,
+        3.8146000000000004e-05,
+        4.0299e-05
+      ],
+      [
+        "__init__.py:183(dumps)",
+        1,
+        1,
+        3.435e-06,
+        2.4236000000000003e-05
+      ],
+      [
+        "encoder.py:183(encode)",
+        1,
+        1,
+        7.842e-06,
+        2.0801000000000003e-05
+      ]
+    ],
+    "candidate_count": 1,
+    "applied_optimizations": [
+      "loop_to_comprehension"
+    ],
+    "iterations": 1,
+    "termination_reason": "no_candidates",
+    "candidates_tried": 1,
+    "optimized_source": "\"\"\"Feature engineering example. Optional inputs = [row_count, multiplier].\"\"\"\ntry:\n    size, multiplier = inputs\nexcept NameError:\n    size, multiplier = (30000, 3)\nvalues = range(size)\nfeatures = [x * multiplier + 1 for x in values if x % 2 == 0]\nresult = {'count': len(features), 'total': sum(features), 'max': max(features, default=0)}\n",
+    "model_name": "trained-linear-cost-model",
+    "decisions": [
+      {
+        "candidate_id": "loop_to_comprehension@9:0#5",
+        "type": "loop_to_comprehension",
+        "line": 9,
+        "column": 0,
+        "predicted_speedup": 1.3206719292734164,
+        "preference": null,
+        "actual_speedup": 1.3766788259657052,
+        "status": "accepted",
+        "workload_speedups": [
+          1.3766788259657052,
+          1.5676995705902437,
+          1.5110686184200046
+        ]
+      }
+    ],
+    "workload_results": [
+      {
+        "index": 0,
+        "inputs": [
+          30000,
+          3
+        ],
+        "baseline_seconds": [
+          0.0025185089999695265,
+          0.002534512000011091,
+          0.0024930619999850023,
+          0.0024189630000819307,
+          0.002283523999949466,
+          0.0024796120000019073,
+          0.0023389149999957226,
+          0.0023505519999389435,
+          0.002372885999989194
+        ],
+        "optimized_seconds": [
+          0.0017945160000181204,
+          0.0017131959999687751,
+          0.001766784999972515,
+          0.0016681710000057137,
+          0.0016436939999948663,
+          0.0019849959999191924,
+          0.0018145250000998203,
+          0.0016916849999688566,
+          0.001836267000044245
+        ],
+        "baseline_result": {
+          "count": 15000,
+          "total": 674970000,
+          "max": 89995
+        },
+        "optimized_result": {
+          "count": 15000,
+          "total": 674970000,
+          "max": 89995
+        },
+        "equivalent": true,
+        "median_speedup": 1.3691326336365552
+      },
+      {
+        "index": 1,
+        "inputs": [
+          50000,
+          -1
+        ],
+        "baseline_seconds": [
+          0.004637011999989227,
+          0.004221192000045448,
+          0.004305336000015814,
+          0.004106152999952428,
+          0.004184679000104552,
+          0.0038589499999943655,
+          0.003943843999991259,
+          0.004637383000044792,
+          0.0039382670000804865
+        ],
+        "optimized_seconds": [
+          0.002757991999942533,
+          0.0027637409999670126,
+          0.0029854960000648134,
+          0.0027888270000175908,
+          0.002680547999943883,
+          0.003345165000041561,
+          0.002725564000002123,
+          0.002844288999995115,
+          0.00273095199997897
+        ],
+        "baseline_result": {
+          "count": 25000,
+          "total": -624950000,
+          "max": 1
+        },
+        "optimized_result": {
+          "count": 25000,
+          "total": -624950000,
+          "max": 1
+        },
+        "equivalent": true,
+        "median_speedup": 1.5141357312984463
+      },
+      {
+        "index": 2,
+        "inputs": [
+          75000,
+          2
+        ],
+        "baseline_seconds": [
+          0.006405470999993668,
+          0.0067330419999507285,
+          0.006837095000037152,
+          0.006445409999969343,
+          0.006187150000073416,
+          0.006708537000008619,
+          0.006149273999994875,
+          0.006034324999973251,
+          0.00609433399995396
+        ],
+        "optimized_seconds": [
+          0.004000087000008534,
+          0.005181703000062043,
+          0.0046729250000225875,
+          0.004161494000072707,
+          0.004538268000032986,
+          0.004055138000012448,
+          0.004140924000012092,
+          0.004079433000015342,
+          0.005066642999963733
+        ],
+        "baseline_result": {
+          "count": 37500,
+          "total": 2812462500,
+          "max": 149997
+        },
+        "optimized_result": {
+          "count": 37500,
+          "total": 2812462500,
+          "max": 149997
+        },
+        "equivalent": true,
+        "median_speedup": 1.5392238940826912
+      }
+    ],
+    "speedup": 1.3692824513973907,
+    "median_speedup": 1.3691326336365552
+  }
+]
