@@ -39,6 +39,8 @@ class ASTTransformer(IASTTransformer):
             raise StaleCandidateError(
                 f"Ожидался {candidate.node_type}, найден {type(node).__name__}")
 
+        if (getattr(node, "lineno", 0), getattr(node, "col_offset", 0)) != (candidate.lineno, candidate.col_offset):
+            raise StaleCandidateError("Координаты кандидата больше не совпадают")
         rule.apply(node, RewriteContext(root=work.root, parents=work.parents))
         ast.fix_missing_locations(work.root)
         self._verify(work)

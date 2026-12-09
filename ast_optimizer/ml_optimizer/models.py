@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Protocol
@@ -34,8 +35,8 @@ class HeuristicCostModel:
 
     def predict(self, features: Mapping[str, float]) -> float:
         prior = float(features.get("prior_speedup", 1.0))
-        # Candidate count and program size are weak context signals, not proof
-        # of runtime benefit. Keep this baseline deliberately conservative.
+
+
         complexity = max(0.0, float(features.get("cyclomatic_complexity", 1.0)))
         node_count = max(0.0, float(features.get("node_count", 0.0)))
         context = min(0.01, complexity / 10000.0 + node_count / 100000.0)
@@ -58,7 +59,11 @@ class LinearCostModel:
         self.feature_means = {str(k): float(v) for k, v in (feature_means or {}).items()}
         self.feature_scales = {str(k): float(v) for k, v in (feature_scales or {}).items()}
         self.min_speedup = float(min_speedup)
-        if self.min_speedup <= 0 or not __import__("math").isfinite(self.min_speedup):
+        if not all(math.isfinite(x) for x in [self.intercept, *self.weights.values(), *self.feature_means.values(), *self.feature_scales.values()]):
+            raise ValueError("Параметры модели должны быть конечными числами")
+        if any(x <= 0 for x in self.feature_scales.values()):
+            raise ValueError("Масштабы признаков должны быть положительными")
+        if self.min_speedup <= 0 or not math.isfinite(self.min_speedup):
             raise ValueError("min_speedup должен быть конечным положительным числом")
 
     @classmethod

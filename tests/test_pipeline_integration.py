@@ -47,7 +47,7 @@ def test_file_benchmark_rejects_non_python_file(tmp_path):
 
 
 def test_optimizer_applies_multiple_candidates_until_fixpoint():
-    source = "result = sum([x * (2 + 3) for x in range(30)])\n"
+    source = "values = range(30)\nresult = sum([x * (2 + 3) for x in values])\n"
 
     result = optimize_source(source)
 
@@ -59,7 +59,7 @@ def test_optimizer_applies_multiple_candidates_until_fixpoint():
 
 
 def test_optimizer_stops_at_iteration_limit():
-    source = "result = sum([x * (2 + 3) for x in range(30)])\n"
+    source = "values = range(30)\nresult = sum([x * (2 + 3) for x in values])\n"
 
     result = optimize_source(source, max_iterations=1)
 
@@ -75,4 +75,11 @@ def test_optimizer_stops_when_no_candidates_exist():
 
     assert result.optimized_source == source
     assert result.applied_optimizations == ()
+    assert result.termination_reason == "no_candidates"
+
+
+def test_generator_conversion_preserves_conservative_iterator_rule():
+    source = "result = sum([x * (2 + 3) for x in range(30)])\n"
+    result = optimize_source(source)
+    assert result.applied_optimizations == ("constant_folding",)
     assert result.termination_reason == "no_candidates"

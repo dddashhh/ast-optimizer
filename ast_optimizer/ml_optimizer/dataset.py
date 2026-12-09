@@ -30,6 +30,8 @@ class TrainingExample:
     candidate_median_seconds: float
     actual_speedup: float
     python_version: str
+    baseline_seconds: tuple[float, ...] = ()
+    candidate_seconds: tuple[float, ...] = ()
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -109,6 +111,8 @@ def collect_training_examples(
             candidate_median_seconds=candidate_median,
             actual_speedup=baseline_median / candidate_median,
             python_version=platform.python_version(),
+            baseline_seconds=tuple(baseline_durations),
+            candidate_seconds=tuple(durations),
         ))
     return CollectionSummary(tuple(examples), count, rejected_transformations,
                              rejected_semantics, measurement_failures)

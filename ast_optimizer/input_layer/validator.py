@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import ast
-
 from .exceptions import (EmptySourceError, InvalidSourceError,
                          PythonSyntaxError, SourceTooLargeError)
 from .interfaces import ISourceValidator
@@ -32,7 +30,7 @@ class SourceValidator(ISourceValidator):
         if "\x00" in text:
             raise InvalidSourceError("Код содержит нулевые байты")
         try:
-            compile(text, source.filename, "exec", flags=ast.PyCF_ONLY_AST)
+            compile(text, source.filename, "exec")
         except SyntaxError as exc:
             raise PythonSyntaxError(exc.msg, exc.lineno, exc.offset, exc.text)
         except (ValueError, RecursionError, MemoryError) as exc:

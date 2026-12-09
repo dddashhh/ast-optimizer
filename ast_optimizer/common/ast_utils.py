@@ -45,6 +45,7 @@ def _eval(node: ast.AST) -> object:
     if isinstance(node, ast.Constant):
         if not isinstance(node.value, _LITERAL_TYPES):
             raise _NotFoldable
+        _check_size(node.value)
         return node.value
     if isinstance(node, ast.UnaryOp):
         func = _UNARY_OPS.get(type(node.op))
@@ -57,6 +58,10 @@ def _eval(node: ast.AST) -> object:
             raise _NotFoldable
         a, b = _eval(node.left), _eval(node.right)
         if isinstance(node.op, (ast.Pow, ast.LShift)) and isinstance(b, int) and abs(b) > MAX_SHIFT_OR_POW:
+            raise _NotFoldable
+        if isinstance(node.op, ast.Mod) and isinstance(a, (str, bytes)):
+            raise _NotFoldable
+        if isinstance(node.op, ast.Pow) and isinstance(a, int) and isinstance(b, int) and b > 0 and a.bit_length() * b > MAX_FOLDED_BITS:
             raise _NotFoldable
         if isinstance(node.op, ast.Mult):
             for seq, n in ((a, b), (b, a)):
@@ -183,6 +188,10 @@ def bound_names(root: ast.AST) -> Set[str]:
             result.add((n.asname or n.name).split(".")[0])
         elif isinstance(n, ast.ExceptHandler) and n.name:
             result.add(n.name)
+        elif isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:
+            result.add(n.name)
+        elif isinstance(n, ast.MatchMapping) and n.rest:
+            result.add(n.rest)
         elif isinstance(n, (ast.Global, ast.Nonlocal)):
             result.update(n.names)
     return result
