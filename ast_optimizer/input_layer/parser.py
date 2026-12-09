@@ -11,7 +11,9 @@ class CodeParser(ICodeParser):
 
     def parse(self, source: SourceCode) -> ast.Module:
         try:
-            return ast.parse(source.text, filename=source.filename, mode="exec")
+            tree = ast.parse(source.text, filename=source.filename, mode="exec")
+            compile(tree, source.filename, "exec")
+            return tree
         except SyntaxError as exc:
             raise PythonSyntaxError(exc.msg, exc.lineno, exc.offset, exc.text)
         except (ValueError, RecursionError, MemoryError) as exc:

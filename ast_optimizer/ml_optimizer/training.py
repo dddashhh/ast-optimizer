@@ -48,7 +48,7 @@ def _fit(records: Sequence[dict], ridge: float = 1.0) -> tuple[LinearCostModel, 
         variance = sum((row[i] - means[name]) ** 2 for row in x_rows) / len(x_rows)
         scales[name] = math.sqrt(variance) or 1.0
     z_rows = [[(row[i] - means[name]) / scales[name] for i, name in enumerate(feature_names)] for row in x_rows]
-    # First column is intercept; regularize weights but not the intercept.
+
     design = [[1.0, *row] for row in z_rows]
     width = len(feature_names) + 1
     gram = [[sum(row[i] * row[j] for row in design) for j in range(width)] for i in range(width)]
@@ -85,11 +85,13 @@ def train_model(dataset_path: str | Path, output_path: str | Path,
     if ridge < 0 or not math.isfinite(ridge):
         raise ValueError("ridge должен быть конечным неотрицательным числом")
     records = load_jsonl(dataset_path)
+    if any(row.get("split") not in (None, "train") for row in records):
+        raise ValueError("Обучайте cost-модель только на train; validation/test используйте отдельно")
     if len(records) < 3:
         raise ValueError("Для обучения нужно минимум 3 примера; желательно несколько разных программ")
 
-    # Split by source, not individual candidates, to reduce leakage from the
-    # same program appearing in both train and validation sets.
+
+
     groups: dict[str, list[dict]] = {}
     for row in records:
         groups.setdefault(str(row.get("source_hash") or row.get("filename") or "unknown"), []).append(row)

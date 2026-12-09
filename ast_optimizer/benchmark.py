@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import math
+from dataclasses import asdict, replace
 import json
 import os
 import random
@@ -12,11 +14,9 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
-from ast_optimizer import InputPipeline
+from ast_optimizer import InputPipeline, InvalidSourceError
 from ast_optimizer.analyzer import ASTAnalyzer
-from ast_optimizer.analyzer.models import OptimizationCandidate
 from ast_optimizer.codegen import CodeGenerationError, CodeGenerator
 from ast_optimizer.transformer import ASTTransformer, TransformError
 
@@ -33,6 +33,8 @@ class PipelineResult:
     iterations: int = 0
     termination_reason: str = "no_candidates"
     candidates_tried: int = 0
+    model_name: str = ""
+    decisions: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,10 @@ class BenchmarkResult:
     iterations: int
     termination_reason: str
     candidates_tried: int
+    optimized_source: str = ""
+    model_name: str = ""
+    decisions: tuple[dict, ...] = ()
+    workload_results: tuple[dict, ...] = ()
 
     @property
     def baseline_mean(self) -> float:
@@ -114,57 +120,68 @@ class BenchmarkResult:
         return self.baseline_mean / self.optimized_mean
 
 
-class MLOptimizerStub:
-    def score(self, candidate: OptimizationCandidate) -> float:
-        priorities = {
-            "constant_folding": 0.9,
-            "dead_branch_elimination": 0.85,
-            "loop_to_comprehension": 0.8,
-            "listcomp_to_generator": 0.75,
-            "simplify_negation": 0.7,
-        }
-        return priorities.get(candidate.type.value, 0.0)
-
-    def choose(self, candidates: Iterable[OptimizationCandidate]) -> OptimizationCandidate | None:
-        return max(candidates, key=lambda item: (self.score(item), -item.lineno, -item.col_offset), default=None)
-
-
 EXECUTION_TIMEOUT_SECONDS = 3.0
 MAX_SOURCE_BYTES = 1_000_000
 MAX_REPEATS = 100
 MAX_WARMUPS = 100
 MAX_ITERATIONS = 500
 
-_CHILD_RUNNER = r'''import cProfile, json, pstats, sys, time, tracemalloc
+_CHILD_RUNNER = r'''import cProfile, contextlib, io, json, math, pstats, sys, time, tracemalloc
+try:
+    import resource
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (8_000_000, 8_000_000))
+    resource.setrlimit(resource.RLIMIT_CPU, (3, 4))
+except (ImportError, OSError, ValueError):
+    pass
 __file__ = "<ast_optimizer_child>"
 payload = json.loads(sys.stdin.read())
 source = payload["source"]
 filename = payload.get("filename", "<benchmark>")
 mode = payload.get("mode", "run")
 def safe_value(value):
-    if value is None or isinstance(value, (bool, int, float, str)):
+    if value is None or type(value) in (bool, int, str):
         return value
-    if isinstance(value, (list, tuple)):
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ValueError("non-finite result")
+        return value
+    if type(value) is list:
         return [safe_value(item) for item in value]
-    if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+    if type(value) is tuple:
+        return {"__astopt_tuple__": [safe_value(item) for item in value]}
+    if type(value) is dict and all(type(k) is str for k in value):
+        if any(k.startswith("__astopt_") for k in value):
+            raise ValueError("reserved result key")
         return {k: safe_value(v) for k, v in value.items()}
-    return {"__unsupported_type__": type(value).__name__}
+    raise TypeError("unsupported result type: " + type(value).__name__)
+class LimitedOutput(io.StringIO):
+    def write(self, text):
+        if self.tell() + len(text) > 65536:
+            raise ValueError("output limit exceeded")
+        return super().write(text)
 def execute():
     namespace = {"__builtins__": __builtins__, "__file__": filename, "__name__": "__main__"}
-    exec(compile(source, filename, "exec"), namespace, namespace)
-    return namespace.get("result")
+    if "inputs" in payload:
+        namespace["inputs"] = json.loads(json.dumps(payload["inputs"]))
+    output, errors = LimitedOutput(), LimitedOutput()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+        exec(code, namespace, namespace)
+    if "result" not in namespace:
+        raise ValueError("program must define result")
+    return namespace["result"], output.getvalue(), errors.getvalue()
 try:
     code = compile(source, filename, "exec")
     if mode == "run":
-        value = execute()
-        result = {"ok": True, "value": safe_value(value)}
+        value, stdout, stderr = execute()
+        result = {"ok": True, "value": safe_value(value), "stdout": stdout, "stderr": stderr}
     elif mode == "timing":
         for _ in range(payload["warmups"]): execute()
         durations = []
         value = None
         for _ in range(payload["repeats"]):
-            start = time.perf_counter(); value = execute(); durations.append(time.perf_counter() - start)
-        result = {"ok": True, "durations": durations, "value": safe_value(value)}
+            start = time.perf_counter(); value, stdout, stderr = execute(); durations.append(time.perf_counter() - start)
+        result = {"ok": True, "durations": durations, "value": safe_value(value), "stdout": stdout, "stderr": stderr}
     elif mode == "memory":
         peaks, currents = [], []
         for _ in range(payload["repeats"]):
@@ -190,9 +207,8 @@ try:
         raise ValueError("unsupported mode")
 except BaseException as exc:
     result = {"ok": False, "error_type": type(exc).__name__, "error": str(exc)[:500]}
-# Prefix makes incidental print() calls by the target program distinguishable.
 print("ASTOPT_RESULT:" + json.dumps(result, allow_nan=False))
-''' 
+'''
 
 
 def _isolated_run(source: str, filename: str = "<benchmark>", *, mode: str = "run", **options):
@@ -254,113 +270,150 @@ def _execute_for_verification(source: str, filename: str) -> tuple[bool, object]
     except (TimeoutError, RuntimeError, ValueError) as exc:
         return False, (type(exc).__name__, str(exc))
 
-def _equivalent_results(original_source: str, candidate_source: str, filename: str) -> bool:
-    original_ok, original_result = _execute_for_verification(original_source, filename)
-    candidate_ok, candidate_result = _execute_for_verification(candidate_source, filename)
-    return original_ok and candidate_ok and original_result == candidate_result
+def _values_equal(a, b):
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, float):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_values_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict):
+        return list(a) == list(b) and all(_values_equal(a[k], b[k]) for k in a)
+    return a == b
+
+
+def _equivalent_results(original_source: str, candidate_source: str, filename: str, **options) -> bool:
+    try:
+        a, b = (_isolated_run(code, filename, **options) for code in (original_source, candidate_source))
+        return (a.get("ok") and b.get("ok") and _values_equal(a["value"], b["value"])
+                and a["stdout"] == b["stdout"] and a["stderr"] == b["stderr"])
+    except (TimeoutError, RuntimeError, ValueError):
+        return False
+
+
+def _performance_check(before, after, filename, repeats=7, warmups=2, min_gain=0.03, **options):
+    a, _ = _measure(before, repeats, warmups, filename, **options)
+    b, _ = _measure(after, repeats, warmups, filename, **options)
+    c, _ = _measure(after, repeats, warmups, filename, **options)
+    d, _ = _measure(before, repeats, warmups, filename, **options)
+    ratios = [statistics.median(a) / statistics.median(b), statistics.median(d) / statistics.median(c)]
+    return statistics.median(a + d) / statistics.median(b + c), min(ratios) >= 1 + min_gain
+
+
+def _workloads(test_inputs):
+    if test_inputs is None:
+        return [{}]
+    if not isinstance(test_inputs, list) or not 1 <= len(test_inputs) <= 100:
+        raise ValueError("test_inputs: нужен JSON-массив из 1..100 входов")
+    if len(json.dumps(test_inputs, allow_nan=False).encode()) > MAX_SOURCE_BYTES:
+        raise ValueError("Слишком большой объём тестовых данных")
+    return [{"inputs": value} for value in test_inputs]
 
 
 def optimize_source(
-    source: str, filename: str = "<input>", max_iterations: int = 100, model_path: str | Path | None = None
+    source: str, filename: str = "<input>", max_iterations: int = 100,
+    model_path: str | Path | None = None, *, policy: str = "semantic",
+    repeats: int = 7, warmups: int = 2, min_gain: float = 0.03, test_inputs: list | None = None,
 ) -> PipelineResult:
-    if not 1 <= max_iterations <= MAX_ITERATIONS:
-        raise ValueError(f"max_iterations должен быть в диапазоне 1..{MAX_ITERATIONS}")
+    from ast_optimizer.ml_optimizer import MLOptimizer, LinearCostModel, ACEOBPreferenceModel
+    _validate_run_options(repeats, warmups, max_iterations)
+    if policy not in ("semantic", "measured") or not 0 <= min_gain < 1:
+        raise ValueError("Некорректная политика или порог ускорения")
     if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError(f"Исходный код превышает лимит {MAX_SOURCE_BYTES} байт")
-    pipeline = InputPipeline()
-    analyzer = ASTAnalyzer()
-    transformer = ASTTransformer()
-    generator = CodeGenerator()
-    ml_stub = MLOptimizerStub()
-    aceob_model = None
-    if model_path is not None:
-        from ast_optimizer.ml_optimizer.aceob import ACEOBPreferenceModel
-        aceob_model = ACEOBPreferenceModel.from_json(model_path)
-    original_tree = pipeline.process(source, filename=filename)
-    current_tree = original_tree
+    pipeline, analyzer, transformer, generator = InputPipeline(), ASTAnalyzer(), ASTTransformer(), CodeGenerator()
+    default_model = Path(__file__).parent / "trained_models" / "linear_cost_model.json"
+    path = Path(model_path) if model_path is not None and str(model_path) != "heuristic" else None
+    if model_path is None and default_model.exists():
+        path = default_model
+    ranker = None
+    optimizer = MLOptimizer()
+    if path is not None:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("model_type") == "aceob_pairwise_ast_ranker":
+            ranker = ACEOBPreferenceModel.from_json(path)
+        else:
+            optimizer = MLOptimizer(LinearCostModel.from_json(path))
+    workloads = _workloads(test_inputs)
+    model_name = ranker.name if ranker else optimizer.model.name
+    current_tree = pipeline.process(source, filename=filename)
     current_source = source
-    initial_analysis = analyzer.analyze(current_tree)
-    applied: list[str] = []
-    candidates_tried = 0
-    iterations = 0
-    termination_reason = "max_iterations"
-
-    while iterations < max_iterations:
+    initial = analyzer.analyze(current_tree)
+    applied, decisions = [], []
+    tried = 0
+    termination = "max_iterations"
+    seen = {source}
+    while len(applied) < max_iterations:
         analysis = analyzer.analyze(current_tree)
         if not analysis.candidates:
-            termination_reason = "no_candidates"
+            termination = "no_candidates"
             break
-        prepared: dict[str, tuple[object, str]] = {}
-        if aceob_model is None:
-            ranked = sorted(
-                analysis.candidates,
-                key=lambda candidate: (
-                    ml_stub.score(candidate),
-                    -candidate.lineno,
-                    -candidate.col_offset,
-                    -candidate.node_index,
-                ),
-                reverse=True,
-            )
-        else:
-            baseline_score = aceob_model.score(current_source)
-            scored_candidates: list[tuple[float, OptimizationCandidate]] = []
-            for candidate in analysis.candidates:
-                try:
-                    transformed = transformer.transform(current_tree, candidate)
-                    generated = generator.generate(transformed).text
-                except (CodeGenerationError, TransformError, ValueError, RuntimeError, TypeError):
-                    continue
-                if generated == current_source:
-                    continue
-                prepared[candidate.id] = (transformed, generated)
-                delta = aceob_model.score(generated) - baseline_score
-                scored_candidates.append((delta, candidate))
-            ranked = [candidate for delta, candidate in sorted(
-                scored_candidates,
-                key=lambda item: (-item[0], item[1].lineno, item[1].col_offset, item[1].node_index),
-            ) if delta > 0.0]
-        accepted = False
-        for candidate in ranked:
-            candidates_tried += 1
+        prepared = []
+        for score in optimizer.rank(analysis.candidates, analysis.features):
+            candidate = score.candidate
+            decision = {"candidate_id": candidate.id, "type": candidate.type.value,
+                        "line": candidate.lineno, "column": candidate.col_offset,
+                        "predicted_speedup": score.predicted_speedup if ranker is None else None,
+                        "preference": None, "actual_speedup": None, "status": "pending"}
             try:
-                if aceob_model is not None and candidate.id in prepared:
-                    transformed, generated = prepared[candidate.id]
-                else:
-                    transformed = transformer.transform(current_tree, candidate)
-                    generated = generator.generate(transformed).text
+                generated = generator.generate(transformer.transform(current_tree, candidate)).text
+                if generated in seen:
+                    decision["status"] = "duplicate"
+                    decisions.append(decision)
+                    continue
+                if ranker:
+                    decision["preference"] = ranker.preference(current_source, generated)
+                prepared.append((decision, generated))
             except (CodeGenerationError, TransformError, ValueError, RuntimeError, TypeError):
+                decision["status"] = "transform_error"
+                decisions.append(decision)
+        prepared.sort(key=lambda item: -(item[0]["preference"] if ranker else item[0]["predicted_speedup"]))
+        accepted = False
+        for decision, _ in prepared:
+            decision["status"] = "not_tried"
+            decisions.append(decision)
+        for decision, generated in prepared:
+            tried += 1
+            if not all(_equivalent_results(source, generated, filename, **workload) for workload in workloads):
+                decision["status"] = "semantic_rejected"
                 continue
-            if generated == current_source:
-                continue
-            if not _equivalent_results(source, generated, filename):
-                continue
+            if policy == "measured":
+                try:
+                    checks = [_performance_check(current_source, generated, filename, repeats, warmups, min_gain, **workload) for workload in workloads]
+                    decision["actual_speedup"] = checks[0][0]
+                    decision["workload_speedups"] = [speedup for speedup, _ in checks]
+                    improves = all(passed for _, passed in checks)
+                except (RuntimeError, TimeoutError, ValueError, ZeroDivisionError):
+                    decision["status"] = "measurement_error"
+                    continue
+                if not improves:
+                    decision["status"] = "performance_rejected"
+                    continue
             current_tree = pipeline.process(generated, filename=filename)
             current_source = generated
-            applied.append(candidate.type.value)
-            iterations += 1
+            seen.add(generated)
+            applied.append(decision["type"])
+            decision["status"] = "accepted"
             accepted = True
             break
         if not accepted:
-            termination_reason = "no_verified_candidate"
+            termination = "no_verified_candidate"
             break
-    else:
-        termination_reason = "max_iterations"
-
-    if iterations >= max_iterations and not analyzer.analyze(current_tree).candidates:
-        termination_reason = "no_candidates"
-    return PipelineResult(
-        filename=filename,
-        original_source=source,
-        optimized_source=current_source,
-        optimization=", ".join(applied) if applied else "не применена",
-        candidate_count=len(initial_analysis.candidates),
-        features=initial_analysis.features.to_vector(),
-        applied_optimizations=tuple(applied),
-        iterations=iterations,
-        termination_reason=termination_reason,
-        candidates_tried=candidates_tried,
-    )
+    if policy == "measured" and applied:
+        try:
+            improves = all(_performance_check(source, current_source, filename, repeats, warmups, min_gain, **workload)[1] for workload in workloads)
+        except (RuntimeError, TimeoutError, ValueError, ZeroDivisionError):
+            improves = False
+        if not improves:
+            for decision in decisions:
+                if decision["status"] == "accepted":
+                    decision["status"] = "rolled_back"
+            current_source, applied, termination = source, [], "final_performance_rejected"
+    if termination == "max_iterations" and not analyzer.analyze(current_tree).candidates:
+        termination = "no_candidates"
+    return PipelineResult(filename, source, current_source, ", ".join(applied) if applied else "не применена",
+                          len(initial.candidates), initial.features.to_vector(), tuple(applied), len(applied),
+                          termination, tried, model_name, tuple(decisions))
 
 
 def generate_synthetic_cases(seed: int = 0, size: int = 5000) -> list[tuple[str, str]]:
@@ -376,24 +429,24 @@ def generate_synthetic_cases(seed: int = 0, size: int = 5000) -> list[tuple[str,
     ]
 
 
-def _measure(source: str, repeats: int, warmups: int, filename: str = "<benchmark>") -> tuple[tuple[float, ...], object]:
+def _measure(source: str, repeats: int, warmups: int, filename: str = "<benchmark>", **options) -> tuple[tuple[float, ...], object]:
     _validate_run_options(repeats, warmups, 100)
-    result = _isolated_run(source, filename, mode="timing", repeats=repeats, warmups=warmups)
+    result = _isolated_run(source, filename, mode="timing", repeats=repeats, warmups=warmups, **options)
     if not result.get("ok"):
         raise RuntimeError(f"Ошибка выполнения программы: {result.get('error_type')}: {result.get('error')}")
     return tuple(result["durations"]), result.get("value")
 
 
-def _measure_memory(source: str, repeats: int, filename: str) -> tuple[tuple[int, ...], tuple[int, ...]]:
+def _measure_memory(source: str, repeats: int, filename: str, **options) -> tuple[tuple[int, ...], tuple[int, ...]]:
     _validate_run_options(repeats, 0, 100)
-    result = _isolated_run(source, filename, mode="memory", repeats=repeats)
+    result = _isolated_run(source, filename, mode="memory", repeats=repeats, **options)
     if not result.get("ok"):
         raise RuntimeError(f"Ошибка измерения памяти: {result.get('error_type')}: {result.get('error')}")
     return tuple(result["peaks"]), tuple(result["currents"])
 
 
-def _profile_calls(source: str, filename: str, limit: int = 8) -> tuple[int, int, float, tuple[tuple[str, int, int, float, float], ...]]:
-    result = _isolated_run(source, filename, mode="profile", limit=limit)
+def _profile_calls(source: str, filename: str, limit: int = 8, **options) -> tuple[int, int, float, tuple[tuple[str, int, int, float, float], ...]]:
+    result = _isolated_run(source, filename, mode="profile", limit=limit, **options)
     if not result.get("ok"):
         raise RuntimeError(f"Ошибка профилирования: {result.get('error_type')}: {result.get('error')}")
     return (result["total_calls"], result["primitive_calls"], result["profile_seconds"],
@@ -414,24 +467,55 @@ def benchmark_source(
     repeats: int = 7,
     warmups: int = 2,
     max_iterations: int = 100,
-    model_path: str | Path | None = None,
+    model_path: str | Path | None = None, *, policy: str = "measured", min_gain: float = 0.03, test_inputs: list | None = None,
 ) -> BenchmarkResult:
     _validate_run_options(repeats, warmups, max_iterations)
     if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError(f"Исходный код превышает лимит {MAX_SOURCE_BYTES} байт")
-    pipeline_result = optimize_source(source, filename, max_iterations=max_iterations, model_path=model_path)
-    baseline_times, baseline_value = _measure(source, repeats, warmups, filename)
+    pipeline_result = optimize_source(source, filename, max_iterations=max_iterations, model_path=model_path, policy=policy, repeats=repeats, warmups=warmups, min_gain=min_gain, test_inputs=test_inputs)
+    workloads = _workloads(test_inputs)
+    workload = workloads[0]
+    baseline_times, baseline_value = _measure(source, repeats, warmups, filename, **workload)
     optimized_source = pipeline_result.optimized_source
-    optimized_times, optimized_value = _measure(optimized_source, repeats, warmups, filename)
+    optimized_times, optimized_value = _measure(optimized_source, repeats, warmups, filename, **workload)
     optimization = pipeline_result.optimization
-    if baseline_value != optimized_value:
+    if not _values_equal(baseline_value, optimized_value) or not all(_equivalent_results(source, optimized_source, filename, **item) for item in workloads):
         optimized_source = source
-        optimized_times, optimized_value = _measure(source, repeats, warmups, filename)
+        optimized_times, optimized_value = _measure(source, repeats, warmups, filename, **workload)
         optimization = "отклонена: результат отличается"
-    baseline_memory_peak, baseline_memory_current = _measure_memory(source, repeats, filename)
-    optimized_memory_peak, optimized_memory_current = _measure_memory(optimized_source, repeats, filename)
-    baseline_calls, baseline_primitive, baseline_profile_time, baseline_hotspots = _profile_calls(source, filename)
-    optimized_calls, optimized_primitive, optimized_profile_time, optimized_hotspots = _profile_calls(optimized_source, filename)
+        pipeline_result = replace(
+            pipeline_result,
+            applied_optimizations=(),
+            iterations=0,
+            termination_reason="final_semantic_rejected",
+            decisions=tuple(
+                {**decision, "status": "rolled_back"}
+                if decision["status"] == "accepted" else decision
+                for decision in pipeline_result.decisions
+            ),
+        )
+    baseline_memory_peak, baseline_memory_current = _measure_memory(source, repeats, filename, **workload)
+    optimized_memory_peak, optimized_memory_current = _measure_memory(optimized_source, repeats, filename, **workload)
+    baseline_calls, baseline_primitive, baseline_profile_time, baseline_hotspots = _profile_calls(source, filename, **workload)
+    optimized_calls, optimized_primitive, optimized_profile_time, optimized_hotspots = _profile_calls(optimized_source, filename, **workload)
+    workload_results = []
+    for index, item in enumerate(workloads):
+        if index == 0:
+            a, b = baseline_times, optimized_times
+            av, bv = baseline_value, optimized_value
+        else:
+            a, av = _measure(source, repeats, warmups, filename, **item)
+            b, bv = _measure(optimized_source, repeats, warmups, filename, **item)
+        workload_results.append({
+            "index": index,
+            **item,
+            "baseline_seconds": a,
+            "optimized_seconds": b,
+            "baseline_result": av,
+            "optimized_result": bv,
+            "equivalent": _equivalent_results(source, optimized_source, filename, **item),
+            "median_speedup": statistics.median(a) / statistics.median(b),
+        })
     return BenchmarkResult(
         name=Path(filename).name if filename != "<input>" else "input.py",
         baseline_seconds=baseline_times,
@@ -456,12 +540,14 @@ def benchmark_source(
         iterations=pipeline_result.iterations,
         termination_reason=pipeline_result.termination_reason,
         candidates_tried=pipeline_result.candidates_tried,
+        optimized_source=optimized_source, model_name=pipeline_result.model_name, decisions=pipeline_result.decisions,
+        workload_results=tuple(workload_results),
     )
 
 
 def benchmark_file(
     path: str | Path, repeats: int = 7, warmups: int = 2, max_iterations: int = 100,
-    model_path: str | Path | None = None,
+    model_path: str | Path | None = None, *, policy: str = "measured", min_gain: float = 0.03, test_inputs: list | None = None,
 ) -> BenchmarkResult:
     file_path = Path(path)
     if file_path.suffix != ".py":
@@ -472,7 +558,7 @@ def benchmark_file(
     if file_path.stat().st_size > MAX_SOURCE_BYTES:
         raise ValueError(f"Входной файл превышает лимит {MAX_SOURCE_BYTES} байт")
     source = file_path.read_text(encoding="utf-8")
-    return benchmark_source(source, str(file_path), repeats, warmups, max_iterations, model_path=model_path)
+    return benchmark_source(source, str(file_path), repeats, warmups, max_iterations, model_path=model_path, policy=policy, min_gain=min_gain, test_inputs=test_inputs)
 
 
 def run_benchmarks(
@@ -481,13 +567,13 @@ def run_benchmarks(
     repeats: int = 7,
     warmups: int = 2,
     max_iterations: int = 100,
-    model_path: str | Path | None = None,
+    model_path: str | Path | None = None, *, policy: str = "measured", min_gain: float = 0.03,
 ) -> list[BenchmarkResult]:
     _validate_run_options(repeats, warmups, max_iterations)
     if not 1 <= size <= 100_000:
         raise ValueError("size должен быть в диапазоне 1..100000")
     return [
-        benchmark_source(source, f"{name}.py", repeats, warmups, max_iterations, model_path=model_path)
+        benchmark_source(source, f"{name}.py", repeats, warmups, max_iterations, model_path=model_path, policy=policy, min_gain=min_gain)
         for name, source in generate_synthetic_cases(seed=seed, size=size)
     ]
 
@@ -500,6 +586,7 @@ def print_report(results: list[BenchmarkResult]) -> None:
     for result in results:
         print(f"{result.name:<25} {result.optimization[:30]:<30} {result.baseline_mean * 1000:>13.3f} "
               f"{result.optimized_mean * 1000:>12.3f} {result.speedup:>9.3f}x")
+        print(f"  модель: {result.model_name}")
         print(f"  кандидатов найдено: {result.candidate_count}; проверено: {result.candidates_tried}; "
               f"итераций: {result.iterations}; остановка: {result.termination_reason}")
         print(f"  медиана: {result.baseline_median * 1000:.3f} / {result.optimized_median * 1000:.3f} мс; "
@@ -526,7 +613,7 @@ def print_report(results: list[BenchmarkResult]) -> None:
         speedup = baseline / optimized if optimized else 0.0
         print("-" * 100)
         print(f"Среднее по тестам: исходный {baseline * 1000:.3f} мс; новый {optimized * 1000:.3f} мс; ускорение {speedup:.3f}x")
-        print(f"Smoke check результата: {'пройдена' if all(x.baseline_result == x.optimized_result for x in results) else 'ошибка'}")
+        print(f"Smoke check результата: {'пройдена' if all(_values_equal(x.baseline_result, x.optimized_result) for x in results) else 'ошибка'}")
         print(f"Измерений на версию: {len(results[0].baseline_seconds)}; прогревочных запусков: задаются параметром --warmups")
 
 
@@ -544,7 +631,11 @@ def main() -> None:
     parser.add_argument("--max-iterations", type=int, default=100)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", help="Куда сохранить сгенерированный оптимизированный код")
-    parser.add_argument("--model", help="JSON-модель, обученная на парах ACEOB (опционально)")
+    parser.add_argument("--model", help="JSON cost-модель или pairwise ranker; heuristic для baseline")
+    parser.add_argument("--policy", choices=("semantic", "measured"), default="measured")
+    parser.add_argument("--min-gain", type=float, default=0.03)
+    parser.add_argument("--test-inputs", help="JSON-файл: массив входов; код получает переменную inputs. Все входы проверяются и измеряются")
+    parser.add_argument("--report", help="JSON-отчёт о benchmark и решениях")
     args = parser.parse_args()
     try:
         _validate_run_options(args.repeats, args.warmups, args.max_iterations)
@@ -559,32 +650,28 @@ def main() -> None:
             if args.output and Path(args.output).resolve() == file_path.resolve():
                 raise ValueError("Файл вывода не должен совпадать с исходным файлом")
             source = file_path.read_text(encoding="utf-8")
-            result = optimize_source(source, str(file_path), max_iterations=args.max_iterations, model_path=args.model)
-            benchmark_result = benchmark_source(
-                result.original_source, result.filename, args.repeats, args.warmups, args.max_iterations,
-                model_path=args.model,
-            )
+            result = benchmark_source(source, str(file_path), args.repeats, args.warmups, args.max_iterations,
+                                      model_path=args.model, policy=args.policy, min_gain=args.min_gain,
+                                      test_inputs=json.loads(Path(args.test_inputs).read_text(encoding="utf-8")) if args.test_inputs else None)
             if args.output:
-                output_source = (result.optimized_source
-                                 if benchmark_result.baseline_result == benchmark_result.optimized_result
-                                 else result.original_source)
                 output_path = Path(args.output)
                 output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_text(output_source, encoding="utf-8")
-            print(f"Файл: {result.filename}")
-            print(f"Кандидатов найдено: {result.candidate_count}")
-            print(f"Применённые оптимизации: {benchmark_result.optimization}")
-            print(f"Итераций: {result.iterations}; кандидатов проверено: {result.candidates_tried}; остановка: {result.termination_reason}")
-            print(f"Признаки AST: {result.features}")
-            print_report([benchmark_result])
-            if args.output:
-                print(f"Результат сохранён: {args.output}")
+                output_path.write_text(result.optimized_source, encoding="utf-8")
+            results = [result]
         else:
-            print_report(run_benchmarks(
-                seed=args.seed, size=args.size, repeats=args.repeats,
-                warmups=args.warmups, max_iterations=args.max_iterations, model_path=args.model,
-            ))
-    except (OSError, UnicodeError, ValueError, RuntimeError, TimeoutError) as exc:
+            if args.test_inputs or args.output:
+                raise ValueError("--test-inputs и --output требуют входного Python-файла")
+            results = run_benchmarks(seed=args.seed, size=args.size, repeats=args.repeats,
+                                     warmups=args.warmups, max_iterations=args.max_iterations,
+                                     model_path=args.model, policy=args.policy, min_gain=args.min_gain)
+        print_report(results)
+        if args.report:
+            path = Path(args.report)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps([{**asdict(r), "speedup": r.speedup,
+                                        "median_speedup": r.baseline_median / r.optimized_median}
+                                        for r in results], ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    except (OSError, UnicodeError, ValueError, RuntimeError, TimeoutError, InvalidSourceError) as exc:
         parser.error(str(exc))
 
 

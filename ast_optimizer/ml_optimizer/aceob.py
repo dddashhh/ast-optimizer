@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import csv
+import io
 import json
 import math
 import re
@@ -12,7 +13,7 @@ from typing import Any, Iterable, Mapping
 
 SCHEMA_VERSION = 1
 
-# Keys used by ACEOB-derived exports and common dataset wrappers.
+
 _SLOW_KEYS = {
     "inefficientcode", "inefficient", "ic", "slowcode", "unoptimizedcode",
     "originalcode", "inputcode", "badcode", "codeinefficient", "sourcecode",
@@ -66,6 +67,7 @@ def _record_pairs(record: Any, source_id: str = "") -> list[CodePair]:
         return [pair for i, item in enumerate(record) for pair in _record_pairs(item, f"{source_id}:{i}")]
     if not isinstance(record, Mapping):
         return []
+    source_id = str(record.get("source_id") or source_id)
     slow: list[str] = []
     fast: list[str] = []
     for raw_key, value in record.items():
@@ -78,12 +80,12 @@ def _record_pairs(record: Any, source_id: str = "") -> list[CodePair]:
             slow.extend(_codes(value))
         elif key in _FAST_LIST_KEYS:
             fast.extend(_codes(value))
-    # ACEOB exports may group multiple inefficient and efficient solutions
-    # for one problem. Pair each side only within the same record.
+
+
     pairs = [CodePair(s, f, source_id) for s in slow for f in fast if s.strip() != f.strip()]
     if pairs:
         return pairs
-    # Some wrappers nest the actual record under a metadata key.
+
     nested: list[CodePair] = []
     for key, value in record.items():
         if isinstance(value, (Mapping, list)):
@@ -116,12 +118,12 @@ def _parse_text(raw: str, suffix: str, source_id: str) -> Iterable[Any]:
             if line.strip():
                 yield json.loads(line), f"{source_id}:{i + 1}"
     elif suffix == ".csv":
-        for i, row in enumerate(csv.DictReader(raw.splitlines())):
+        for i, row in enumerate(csv.DictReader(io.StringIO(raw))):
             yield row, f"{source_id}:{i + 2}"
     else:
         payload = json.loads(raw)
         if isinstance(payload, Mapping):
-            # Prefer explicit dataset containers, otherwise process as a record.
+
             for key in ("data", "records", "pairs", "examples", "train", "test"):
                 if key in payload and isinstance(payload[key], list):
                     for i, item in enumerate(payload[key]):
@@ -136,6 +138,8 @@ def _parse_text(raw: str, suffix: str, source_id: str) -> Iterable[Any]:
 
 def load_aceob_pairs(path: str | Path, limit: int | None = None) -> list[CodePair]:
     """Load code pairs from JSON, JSONL, CSV, or a ZIP containing these files."""
+    if limit is not None and limit < 1:
+        raise ValueError("limit должен быть >= 1")
     source = Path(path)
     if not source.is_file():
         raise ValueError(f"Файл датасета не найден: {source}")
@@ -276,7 +280,7 @@ def code_feature_vector(source: str) -> dict[str, float]:
             counts["membership_tests"] += sum(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops)
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
             counts["comprehension_filters"] += sum(len(gen.ifs) for gen in node.generators)
-    # Depth and nested loops are computed using an explicit stack.
+
     stack: list[tuple[ast.AST, int, int]] = [(tree, 1, 0)]
     while stack:
         node, depth, loop_depth = stack.pop()
@@ -376,7 +380,7 @@ def train_aceob_model(
     l2: float = 0.001,
 ) -> dict[str, Any]:
     """Train a pairwise logistic ranker from ACEOB efficient/inefficient pairs."""
-    if epochs < 1 or learning_rate <= 0 or l2 < 0:
+    if epochs < 1 or not math.isfinite(learning_rate) or not math.isfinite(l2) or learning_rate <= 0 or l2 < 0:
         raise ValueError("epochs должен быть >= 1, learning_rate > 0, l2 >= 0")
     dataset_file = Path(dataset_path)
     if dataset_file.suffix.lower() in {".jsonl", ".ndjson"}:
@@ -397,7 +401,7 @@ def train_aceob_model(
                 ". Обучайте модель только на train.jsonl; validation/test используйте отдельно."
             )
     pairs = load_aceob_pairs(dataset_path, limit=limit)
-    # Ignore malformed Python examples rather than silently training on them.
+
     valid: list[tuple[dict[str, float], dict[str, float]]] = []
     valid_examples: list[CodePair] = []
     invalid = 0
@@ -439,7 +443,7 @@ def train_aceob_model(
         for i in range(len(weights)):
             weights[i] -= learning_rate * gradients[i]
     model = ACEOBPreferenceModel(dict(zip(keys, weights)), means, scales)
-    # Pairwise accuracy is a useful smoke metric, not a guarantee of generalization.
+
     correct = sum(model.score(pair.efficient_code) > model.score(pair.inefficient_code) for pair in valid_examples)
     metrics = {
         "pair_count": len(pairs), "valid_pair_count": len(valid), "invalid_pair_count": invalid,

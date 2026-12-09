@@ -19,7 +19,10 @@ class ConstantFoldingDetector(ICandidateDetector):
         stack: List[ast.AST] = [ctx.tree.root]
         while stack:
             node = stack.pop()
-            if try_fold(node) is not None:
+            folded = try_fold(node)
+            if isinstance(ctx.tree.parents.get(node), ast.Expr) and isinstance(folded, ast.Constant) and isinstance(folded.value, str):
+                continue
+            if folded is not None:
                 found.append(ctx.make_candidate(
                     self.optimization_type, node, "Выражение из констант вычисляется заранее"))
                 continue

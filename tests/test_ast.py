@@ -5,6 +5,7 @@ import builtins
 from pathlib import Path
 
 import pytest
+pytest.importorskip("hypothesis")
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 

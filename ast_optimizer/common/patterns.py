@@ -48,7 +48,7 @@ def _is_empty_list_init(stmt: Optional[ast.AST], name: str) -> bool:
 def match_append_loop(loop: ast.AST, parents: Dict[ast.AST, ast.AST]) -> Optional[AppendLoop]:
     """
         res = []
-        for x in it:            # (опционально: if cond:)
+        for x in it:
             res.append(expr)
     ->  res = [expr for x in it if cond]
     Все условия безопасности проверяются здесь.
@@ -80,6 +80,8 @@ def match_append_loop(loop: ast.AST, parents: Dict[ast.AST, ast.AST]) -> Optiona
 
 
     target_names = names_in(loop.target)
+    if name in target_names or any(isinstance(n, (ast.Global, ast.Nonlocal)) and target_names.intersection(n.names) for n in ast.walk(scope)):
+        return None
     inside = {id(n) for n in ast.walk(loop)}
     for n in ast.walk(scope):
         if isinstance(n, ast.Name) and id(n) not in inside and n.id in target_names:
@@ -100,7 +102,7 @@ def match_listcomp_call(call: ast.AST, shadowed: Set[str]) -> bool:
     if call.keywords and fname not in ("min", "max"):
         return False
     comp = call.args[0]
-    if contains_node(comp, (ast.Await,)):
+    if any(gen.is_async for gen in comp.generators) or contains_node(comp, (ast.Await, ast.NamedExpr, ast.Yield, ast.YieldFrom, ast.Call, ast.Attribute)):
         return False
     if fname in ("any", "all"):
         return False
@@ -120,12 +122,14 @@ def match_dead_branch(node: ast.AST) -> bool:
         return False
     removed = node.orelse if node.test.value else node.body
 
-    # Удаление присваивания может изменить область видимости имени во всей
-    # функции: имя, присваиваемое в недостижимой ветке, всё равно считается
-    # локальным и при чтении до присваивания вызывает UnboundLocalError.
+
+
+
     breakers = (
         ast.Yield, ast.YieldFrom, ast.Global, ast.Nonlocal, ast.NamedExpr,
         ast.Assign, ast.AnnAssign, ast.AugAssign, ast.NamedExpr,
         ast.For, ast.AsyncFor, ast.With, ast.AsyncWith, ast.ExceptHandler,
+        ast.Import, ast.ImportFrom, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+        ast.Delete, ast.Match,
     )
     return not any(contains_node(stmt, breakers) for stmt in removed)
