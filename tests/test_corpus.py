@@ -1,7 +1,7 @@
 from collections import Counter
 
 from scripts.reproduce import EXPRESSION_SPLITS, cases
-from scripts.summarize import REPORTS, load_json, verify_measurements, verify_models
+from scripts.summarize import TRAINING_METRICS, load_json, verify_measurements, verify_models
 
 
 def test_expanded_corpus_generator():
@@ -16,7 +16,7 @@ def test_expanded_corpus_generator():
 
 
 def test_expanded_release_artifacts():
-    metrics = load_json(REPORTS / 'training_metrics.json')
+    metrics = load_json(TRAINING_METRICS)
     assert metrics['repeats'] == 15
     assert verify_measurements(metrics) == (420, 12600)
     verify_models(metrics)

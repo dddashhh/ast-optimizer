@@ -113,8 +113,8 @@ def main():
     args = parser.parse_args()
     if args.repeats < 3:
         parser.error('at least three repeats required')
-    data, models, reports = (ROOT / p for p in ('data', 'ast_optimizer/trained_models', 'reports'))
-    for p in (data, models, reports):
+    data, models = (ROOT / p for p in ('data', 'ast_optimizer/trained_models'))
+    for p in (data, models):
         p.mkdir(parents=True, exist_ok=True)
     groups = {s: [] for s in ('train', 'validation', 'test')}
     pairs = {s: [] for s in groups}
@@ -179,7 +179,7 @@ def main():
                                     'mean_baseline': _regression_metrics(y, [mean_train]*len(y)),
                                     'heuristic_baseline': _regression_metrics(y, [HeuristicCostModel().predict(r['features']) for r in rows]),
                                     'pairwise': evaluate_aceob_model(ranker, data/f'{split}_pairs.jsonl') if pairs[split] else None}
-    write_json(reports/'training_metrics.json', results)
+    write_json(data / 'training_metrics.json', results)
     print(json.dumps(results, indent=2), flush=True)
 
 

@@ -11,6 +11,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 DATA = ROOT / "data"
+TRAINING_METRICS = DATA / "training_metrics.json"
 SPLITS = ("train", "validation", "test")
 sys.path.insert(0, str(ROOT))
 
@@ -145,7 +146,7 @@ def bar_chart(path, title, subtitle, items, unit):
 def test_summary():
     path = REPORTS / "tests.xml"
     if not path.exists():
-        return "Полный прогон недоступен; см. audit/tests_core.log и tests.log."
+        return "XML-отчёт тестирования отсутствует; выполните pytest с --junitxml=reports/tests.xml."
     root = ElementTree.parse(path).getroot()
     suites = list(root.iter("testsuite"))
     keys = ("tests", "failures", "errors", "skipped")
@@ -163,11 +164,12 @@ def test_summary():
 
 
 def main():
-    metrics = load_json(REPORTS / "training_metrics.json")
+    metrics = load_json(TRAINING_METRICS)
     source_count, sample_count = verify_measurements(metrics)
     verify_models(metrics)
+    REPORTS.mkdir(parents=True, exist_ok=True)
     lines = [
-        "# Результаты экспериментов — AST Optimizer 1.2",
+        "# Результаты экспериментов — AST Optimizer 1.2.1",
         "",
         f"Среда: Python {metrics['python']}, {metrics['platform']}.",
         "",
@@ -292,11 +294,12 @@ def main():
             "Временные ряды, результаты по входам, решения модели и исход оптимизации — в `feature_pipeline.json`.",
         ])
     else:
-        lines.append("Новый демонстрационный прогон не завершён; см. feature_pipeline.log.")
+        lines.append("Демонстрационные замеры отсутствуют; для их создания выполните команду benchmark из раздела воспроизведения.")
     lines.extend([
-        "", "## 4. Тестирование", "", test_summary(), "",
-        "Hypothesis не установлен в локальной среде. Property-based модуль пропускается; "
-        "его успешное прохождение не заявляется. CI и Docker локально не проверены.",
+        "", "## 4. Тестирование", "", "Сохранённый локальный прогон релиза 1.2:", "", test_summary(), "",
+        "Локальные результаты зависят от наличия Hypothesis. В присланном логе CI релиза 1.2 "
+        "все тесты test_ast.py прошли; повторный CI для 1.2.1 и Docker не подтверждены. "
+        "Проверки исправления см. в `audit/ci-hotfix.md`.",
         "", "## 5. Ограничения", "",
         "- Модели обучены на собственном синтетическом корпусе, не на оригинальном ACEOB.",
         "- Проверка конечного набора входов не доказывает общую семантическую эквивалентность.",

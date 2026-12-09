@@ -1,0 +1,163 @@
+{
+  "provenance": "generated microbenchmarks; not ACEOB",
+  "python": "3.13.5",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repeats": 15,
+  "warmups": 2,
+  "split_strategy": "disjoint expression templates (12/4/4), sizes shared; families shared",
+  "expression_splits": {
+    "train": [
+      "x * 3 + 1",
+      "x % 17",
+      "x * x - 2",
+      "x + 11",
+      "x * 5 - 9",
+      "x % 23 + 4",
+      "x // 5",
+      "x & 63",
+      "(x + 3) * (x - 2)",
+      "x % 7 * 9",
+      "x >> 2",
+      "x * 2 + x % 13"
+    ],
+    "validation": [
+      "(x + 4) // 3",
+      "x * 7 + 3",
+      "x % 31 - 8",
+      "(x >> 1) + 2"
+    ],
+    "test": [
+      "x ^ 7",
+      "(x * x + 5) // 7",
+      "x & 127",
+      "(x % 19) * (x % 11)"
+    ]
+  },
+  "measurement": "trusted generated code only; compiled once, alternating order, perf_counter_ns, median",
+  "ridge_validation_mae": [
+    [
+      0.07898593933720115,
+      0.1
+    ],
+    [
+      0.07912360175628579,
+      1.0
+    ],
+    [
+      0.0782819480543898,
+      10.0
+    ],
+    [
+      0.07246193449122974,
+      100.0
+    ]
+  ],
+  "selected_ridge": 100.0,
+  "splits": {
+    "train": {
+      "examples": 252,
+      "sources": 252,
+      "pairs": 150,
+      "linear": {
+        "mae": 0.09285214962359906,
+        "rmse": 0.1387915160111435,
+        "r2": 0.8781006869680481
+      },
+      "no_change_baseline": {
+        "mae": 0.2597415432021558,
+        "rmse": 0.4423705770362288,
+        "r2": -0.23836276705537007
+      },
+      "mean_baseline": {
+        "mae": 0.3205541027991046,
+        "rmse": 0.3975230267603367,
+        "r2": 0.0
+      },
+      "heuristic_baseline": {
+        "mae": 0.26668669936283373,
+        "rmse": 0.4348249557592854,
+        "r2": -0.19647696518926017
+      },
+      "pairwise": {
+        "pair_count": 150,
+        "valid_pair_count": 150,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 135,
+        "incorrect_pair_count": 15,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.9,
+        "mean_prediction_margin": 3.1334890764403696
+      }
+    },
+    "validation": {
+      "examples": 84,
+      "sources": 84,
+      "pairs": 47,
+      "linear": {
+        "mae": 0.07246193449122974,
+        "rmse": 0.10284051504179739,
+        "r2": 0.9061987382997923
+      },
+      "no_change_baseline": {
+        "mae": 0.2289413848711378,
+        "rmse": 0.3815953799974105,
+        "r2": -0.29147620866830337
+      },
+      "mean_baseline": {
+        "mae": 0.2852688501407834,
+        "rmse": 0.33602763246301703,
+        "r2": -0.001452092136236427
+      },
+      "heuristic_baseline": {
+        "mae": 0.23098906858732976,
+        "rmse": 0.3731005109499145,
+        "r2": -0.23461594518196027
+      },
+      "pairwise": {
+        "pair_count": 47,
+        "valid_pair_count": 47,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 40,
+        "incorrect_pair_count": 7,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.851063829787234,
+        "mean_prediction_margin": 3.050269976879876
+      }
+    },
+    "test": {
+      "examples": 84,
+      "sources": 84,
+      "pairs": 44,
+      "linear": {
+        "mae": 0.08755159096705831,
+        "rmse": 0.12713611278816117,
+        "r2": 0.90549868444792
+      },
+      "no_change_baseline": {
+        "mae": 0.2656112680012509,
+        "rmse": 0.46032119461057014,
+        "r2": -0.23885917131109036
+      },
+      "mean_baseline": {
+        "mae": 0.3415606080886458,
+        "rmse": 0.41364916970479654,
+        "r2": -0.0003784114176899056
+      },
+      "heuristic_baseline": {
+        "mae": 0.276614205604454,
+        "rmse": 0.4528117028939008,
+        "r2": -0.19876838917408346
+      },
+      "pairwise": {
+        "pair_count": 44,
+        "valid_pair_count": 44,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 42,
+        "incorrect_pair_count": 2,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.9545454545454546,
+        "mean_prediction_margin": 3.5826633144598343
+      }
+    }
+  }
+}
