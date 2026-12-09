@@ -1,0 +1,583 @@
+append_0_3000 1
+filter_0_3000 1
+sum_0_3000 1
+max_0_3000 1
+fold_0_3000 1
+branch_0_3000 1
+negation_0_3000 1
+append_0_12000 1
+filter_0_12000 1
+sum_0_12000 1
+max_0_12000 1
+fold_0_12000 1
+branch_0_12000 1
+negation_0_12000 1
+append_0_30000 1
+filter_0_30000 1
+sum_0_30000 1
+max_0_30000 1
+fold_0_30000 1
+branch_0_30000 1
+negation_0_30000 1
+append_1_3000 1
+filter_1_3000 1
+sum_1_3000 1
+max_1_3000 1
+fold_1_3000 1
+branch_1_3000 1
+negation_1_3000 1
+append_1_12000 1
+filter_1_12000 1
+sum_1_12000 1
+max_1_12000 1
+fold_1_12000 1
+branch_1_12000 1
+negation_1_12000 1
+append_1_30000 1
+filter_1_30000 1
+sum_1_30000 1
+max_1_30000 1
+fold_1_30000 1
+branch_1_30000 1
+negation_1_30000 1
+append_2_3000 1
+filter_2_3000 1
+sum_2_3000 1
+max_2_3000 1
+fold_2_3000 1
+branch_2_3000 1
+negation_2_3000 1
+append_2_12000 1
+filter_2_12000 1
+sum_2_12000 1
+max_2_12000 1
+fold_2_12000 1
+branch_2_12000 1
+negation_2_12000 1
+append_2_30000 1
+filter_2_30000 1
+sum_2_30000 1
+max_2_30000 1
+fold_2_30000 1
+branch_2_30000 1
+negation_2_30000 1
+append_3_3000 1
+filter_3_3000 1
+sum_3_3000 1
+max_3_3000 1
+fold_3_3000 1
+branch_3_3000 1
+negation_3_3000 1
+append_3_12000 1
+filter_3_12000 1
+sum_3_12000 1
+max_3_12000 1
+fold_3_12000 1
+branch_3_12000 1
+negation_3_12000 1
+append_3_30000 1
+filter_3_30000 1
+sum_3_30000 1
+max_3_30000 1
+fold_3_30000 1
+branch_3_30000 1
+negation_3_30000 1
+append_4_3000 1
+filter_4_3000 1
+sum_4_3000 1
+max_4_3000 1
+fold_4_3000 1
+branch_4_3000 1
+negation_4_3000 1
+append_4_12000 1
+filter_4_12000 1
+sum_4_12000 1
+max_4_12000 1
+fold_4_12000 1
+branch_4_12000 1
+negation_4_12000 1
+append_4_30000 1
+filter_4_30000 1
+sum_4_30000 1
+max_4_30000 1
+fold_4_30000 1
+branch_4_30000 1
+negation_4_30000 1
+append_5_3000 1
+filter_5_3000 1
+sum_5_3000 1
+max_5_3000 1
+fold_5_3000 1
+branch_5_3000 1
+negation_5_3000 1
+append_5_12000 1
+filter_5_12000 1
+sum_5_12000 1
+max_5_12000 1
+fold_5_12000 1
+branch_5_12000 1
+negation_5_12000 1
+append_5_30000 1
+filter_5_30000 1
+sum_5_30000 1
+max_5_30000 1
+fold_5_30000 1
+branch_5_30000 1
+negation_5_30000 1
+append_6_3000 1
+filter_6_3000 1
+sum_6_3000 1
+max_6_3000 1
+fold_6_3000 1
+branch_6_3000 1
+negation_6_3000 1
+append_6_12000 1
+filter_6_12000 1
+sum_6_12000 1
+max_6_12000 1
+fold_6_12000 1
+branch_6_12000 1
+negation_6_12000 1
+append_6_30000 1
+filter_6_30000 1
+sum_6_30000 1
+max_6_30000 1
+fold_6_30000 1
+branch_6_30000 1
+negation_6_30000 1
+append_7_3000 1
+filter_7_3000 1
+sum_7_3000 1
+max_7_3000 1
+fold_7_3000 1
+branch_7_3000 1
+negation_7_3000 1
+append_7_12000 1
+filter_7_12000 1
+sum_7_12000 1
+max_7_12000 1
+fold_7_12000 1
+branch_7_12000 1
+negation_7_12000 1
+append_7_30000 1
+filter_7_30000 1
+sum_7_30000 1
+max_7_30000 1
+fold_7_30000 1
+branch_7_30000 1
+negation_7_30000 1
+append_8_3000 1
+filter_8_3000 1
+sum_8_3000 1
+max_8_3000 1
+fold_8_3000 1
+branch_8_3000 1
+negation_8_3000 1
+append_8_12000 1
+filter_8_12000 1
+sum_8_12000 1
+max_8_12000 1
+fold_8_12000 1
+branch_8_12000 1
+negation_8_12000 1
+append_8_30000 1
+filter_8_30000 1
+sum_8_30000 1
+max_8_30000 1
+fold_8_30000 1
+branch_8_30000 1
+negation_8_30000 1
+append_9_3000 1
+filter_9_3000 1
+sum_9_3000 1
+max_9_3000 1
+fold_9_3000 1
+branch_9_3000 1
+negation_9_3000 1
+append_9_12000 1
+filter_9_12000 1
+sum_9_12000 1
+max_9_12000 1
+fold_9_12000 1
+branch_9_12000 1
+negation_9_12000 1
+append_9_30000 1
+filter_9_30000 1
+sum_9_30000 1
+max_9_30000 1
+fold_9_30000 1
+branch_9_30000 1
+negation_9_30000 1
+append_10_3000 1
+filter_10_3000 1
+sum_10_3000 1
+max_10_3000 1
+fold_10_3000 1
+branch_10_3000 1
+negation_10_3000 1
+append_10_12000 1
+filter_10_12000 1
+sum_10_12000 1
+max_10_12000 1
+fold_10_12000 1
+branch_10_12000 1
+negation_10_12000 1
+append_10_30000 1
+filter_10_30000 1
+sum_10_30000 1
+max_10_30000 1
+fold_10_30000 1
+branch_10_30000 1
+negation_10_30000 1
+append_11_3000 1
+filter_11_3000 1
+sum_11_3000 1
+max_11_3000 1
+fold_11_3000 1
+branch_11_3000 1
+negation_11_3000 1
+append_11_12000 1
+filter_11_12000 1
+sum_11_12000 1
+max_11_12000 1
+fold_11_12000 1
+branch_11_12000 1
+negation_11_12000 1
+append_11_30000 1
+filter_11_30000 1
+sum_11_30000 1
+max_11_30000 1
+fold_11_30000 1
+branch_11_30000 1
+negation_11_30000 1
+append_12_3000 1
+filter_12_3000 1
+sum_12_3000 1
+max_12_3000 1
+fold_12_3000 1
+branch_12_3000 1
+negation_12_3000 1
+append_12_12000 1
+filter_12_12000 1
+sum_12_12000 1
+max_12_12000 1
+fold_12_12000 1
+branch_12_12000 1
+negation_12_12000 1
+append_12_30000 1
+filter_12_30000 1
+sum_12_30000 1
+max_12_30000 1
+fold_12_30000 1
+branch_12_30000 1
+negation_12_30000 1
+append_13_3000 1
+filter_13_3000 1
+sum_13_3000 1
+max_13_3000 1
+fold_13_3000 1
+branch_13_3000 1
+negation_13_3000 1
+append_13_12000 1
+filter_13_12000 1
+sum_13_12000 1
+max_13_12000 1
+fold_13_12000 1
+branch_13_12000 1
+negation_13_12000 1
+append_13_30000 1
+filter_13_30000 1
+sum_13_30000 1
+max_13_30000 1
+fold_13_30000 1
+branch_13_30000 1
+negation_13_30000 1
+append_14_3000 1
+filter_14_3000 1
+sum_14_3000 1
+max_14_3000 1
+fold_14_3000 1
+branch_14_3000 1
+negation_14_3000 1
+append_14_12000 1
+filter_14_12000 1
+sum_14_12000 1
+max_14_12000 1
+fold_14_12000 1
+branch_14_12000 1
+negation_14_12000 1
+append_14_30000 1
+filter_14_30000 1
+sum_14_30000 1
+max_14_30000 1
+fold_14_30000 1
+branch_14_30000 1
+negation_14_30000 1
+append_15_3000 1
+filter_15_3000 1
+sum_15_3000 1
+max_15_3000 1
+fold_15_3000 1
+branch_15_3000 1
+negation_15_3000 1
+append_15_12000 1
+filter_15_12000 1
+sum_15_12000 1
+max_15_12000 1
+fold_15_12000 1
+branch_15_12000 1
+negation_15_12000 1
+append_15_30000 1
+filter_15_30000 1
+sum_15_30000 1
+max_15_30000 1
+fold_15_30000 1
+branch_15_30000 1
+negation_15_30000 1
+append_16_3000 1
+filter_16_3000 1
+sum_16_3000 1
+max_16_3000 1
+fold_16_3000 1
+branch_16_3000 1
+negation_16_3000 1
+append_16_12000 1
+filter_16_12000 1
+sum_16_12000 1
+max_16_12000 1
+fold_16_12000 1
+branch_16_12000 1
+negation_16_12000 1
+append_16_30000 1
+filter_16_30000 1
+sum_16_30000 1
+max_16_30000 1
+fold_16_30000 1
+branch_16_30000 1
+negation_16_30000 1
+append_17_3000 1
+filter_17_3000 1
+sum_17_3000 1
+max_17_3000 1
+fold_17_3000 1
+branch_17_3000 1
+negation_17_3000 1
+append_17_12000 1
+filter_17_12000 1
+sum_17_12000 1
+max_17_12000 1
+fold_17_12000 1
+branch_17_12000 1
+negation_17_12000 1
+append_17_30000 1
+filter_17_30000 1
+sum_17_30000 1
+max_17_30000 1
+fold_17_30000 1
+branch_17_30000 1
+negation_17_30000 1
+append_18_3000 1
+filter_18_3000 1
+sum_18_3000 1
+max_18_3000 1
+fold_18_3000 1
+branch_18_3000 1
+negation_18_3000 1
+append_18_12000 1
+filter_18_12000 1
+sum_18_12000 1
+max_18_12000 1
+fold_18_12000 1
+branch_18_12000 1
+negation_18_12000 1
+append_18_30000 1
+filter_18_30000 1
+sum_18_30000 1
+max_18_30000 1
+fold_18_30000 1
+branch_18_30000 1
+negation_18_30000 1
+append_19_3000 1
+filter_19_3000 1
+sum_19_3000 1
+max_19_3000 1
+fold_19_3000 1
+branch_19_3000 1
+negation_19_3000 1
+append_19_12000 1
+filter_19_12000 1
+sum_19_12000 1
+max_19_12000 1
+fold_19_12000 1
+branch_19_12000 1
+negation_19_12000 1
+append_19_30000 1
+filter_19_30000 1
+sum_19_30000 1
+max_19_30000 1
+fold_19_30000 1
+branch_19_30000 1
+negation_19_30000 1
+{
+  "provenance": "generated microbenchmarks; not ACEOB",
+  "python": "3.13.5",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repeats": 15,
+  "warmups": 2,
+  "split_strategy": "disjoint expression templates (12/4/4), sizes shared; families shared",
+  "expression_splits": {
+    "train": [
+      "x * 3 + 1",
+      "x % 17",
+      "x * x - 2",
+      "x + 11",
+      "x * 5 - 9",
+      "x % 23 + 4",
+      "x // 5",
+      "x & 63",
+      "(x + 3) * (x - 2)",
+      "x % 7 * 9",
+      "x >> 2",
+      "x * 2 + x % 13"
+    ],
+    "validation": [
+      "(x + 4) // 3",
+      "x * 7 + 3",
+      "x % 31 - 8",
+      "(x >> 1) + 2"
+    ],
+    "test": [
+      "x ^ 7",
+      "(x * x + 5) // 7",
+      "x & 127",
+      "(x % 19) * (x % 11)"
+    ]
+  },
+  "measurement": "trusted generated code only; compiled once, alternating order, perf_counter_ns, median",
+  "ridge_validation_mae": [
+    [
+      0.07898593933720115,
+      0.1
+    ],
+    [
+      0.07912360175628579,
+      1.0
+    ],
+    [
+      0.0782819480543898,
+      10.0
+    ],
+    [
+      0.07246193449122974,
+      100.0
+    ]
+  ],
+  "selected_ridge": 100.0,
+  "splits": {
+    "train": {
+      "examples": 252,
+      "sources": 252,
+      "pairs": 150,
+      "linear": {
+        "mae": 0.09285214962359906,
+        "rmse": 0.1387915160111435,
+        "r2": 0.8781006869680481
+      },
+      "no_change_baseline": {
+        "mae": 0.2597415432021558,
+        "rmse": 0.4423705770362288,
+        "r2": -0.23836276705537007
+      },
+      "mean_baseline": {
+        "mae": 0.3205541027991046,
+        "rmse": 0.3975230267603367,
+        "r2": 0.0
+      },
+      "heuristic_baseline": {
+        "mae": 0.26668669936283373,
+        "rmse": 0.4348249557592854,
+        "r2": -0.19647696518926017
+      },
+      "pairwise": {
+        "pair_count": 150,
+        "valid_pair_count": 150,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 135,
+        "incorrect_pair_count": 15,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.9,
+        "mean_prediction_margin": 3.1334890764403696
+      }
+    },
+    "validation": {
+      "examples": 84,
+      "sources": 84,
+      "pairs": 47,
+      "linear": {
+        "mae": 0.07246193449122974,
+        "rmse": 0.10284051504179739,
+        "r2": 0.9061987382997923
+      },
+      "no_change_baseline": {
+        "mae": 0.2289413848711378,
+        "rmse": 0.3815953799974105,
+        "r2": -0.29147620866830337
+      },
+      "mean_baseline": {
+        "mae": 0.2852688501407834,
+        "rmse": 0.33602763246301703,
+        "r2": -0.001452092136236427
+      },
+      "heuristic_baseline": {
+        "mae": 0.23098906858732976,
+        "rmse": 0.3731005109499145,
+        "r2": -0.23461594518196027
+      },
+      "pairwise": {
+        "pair_count": 47,
+        "valid_pair_count": 47,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 40,
+        "incorrect_pair_count": 7,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.851063829787234,
+        "mean_prediction_margin": 3.050269976879876
+      }
+    },
+    "test": {
+      "examples": 84,
+      "sources": 84,
+      "pairs": 44,
+      "linear": {
+        "mae": 0.08755159096705831,
+        "rmse": 0.12713611278816117,
+        "r2": 0.90549868444792
+      },
+      "no_change_baseline": {
+        "mae": 0.2656112680012509,
+        "rmse": 0.46032119461057014,
+        "r2": -0.23885917131109036
+      },
+      "mean_baseline": {
+        "mae": 0.3415606080886458,
+        "rmse": 0.41364916970479654,
+        "r2": -0.0003784114176899056
+      },
+      "heuristic_baseline": {
+        "mae": 0.276614205604454,
+        "rmse": 0.4528117028939008,
+        "r2": -0.19876838917408346
+      },
+      "pairwise": {
+        "pair_count": 44,
+        "valid_pair_count": 44,
+        "invalid_pair_count": 0,
+        "correct_pair_count": 42,
+        "incorrect_pair_count": 2,
+        "tied_pair_count": 0,
+        "pairwise_accuracy": 0.9545454545454546,
+        "mean_prediction_margin": 3.5826633144598343
+      }
+    }
+  }
+}

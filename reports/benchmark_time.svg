@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="486" viewBox="0 0 900 486">
+<rect width="100%" height="100%" fill="#f8fafc" rx="12"/>
+<g font-family="Arial, sans-serif" fill="#162536">
+<text x="28" y="35" font-size="22" font-weight="700">Время выполнения</text>
+<text x="28" y="60" font-size="14" fill="#526579">Медианы 9 замеров, мс</text>
+<text x="28" y="104" font-size="14">[30000, 3] / до</text>
+<rect x="250" y="84" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="84" width="167.48" height="28" rx="4" fill="#8395a7"/>
+<text x="427.48" y="104" font-size="14" font-weight="600">2.419 мс</text>
+<text x="28" y="165" font-size="14">[30000, 3] / после</text>
+<rect x="250" y="145" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="145" width="122.32" height="28" rx="4" fill="#137b80"/>
+<text x="382.32" y="165" font-size="14" font-weight="600">1.767 мс</text>
+<text x="28" y="226" font-size="14">[50000, -1] / до</text>
+<rect x="250" y="206" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="206" width="289.72" height="28" rx="4" fill="#8395a7"/>
+<text x="549.72" y="226" font-size="14" font-weight="600">4.185 мс</text>
+<text x="28" y="287" font-size="14">[50000, -1] / после</text>
+<rect x="250" y="267" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="267" width="191.35" height="28" rx="4" fill="#137b80"/>
+<text x="451.35" y="287" font-size="14" font-weight="600">2.764 мс</text>
+<text x="28" y="348" font-size="14">[75000, 2] / до</text>
+<rect x="250" y="328" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="328" width="443.48" height="28" rx="4" fill="#8395a7"/>
+<text x="703.48" y="348" font-size="14" font-weight="600">6.405 мс</text>
+<text x="28" y="409" font-size="14">[75000, 2] / после</text>
+<rect x="250" y="389" width="510" height="28" rx="4" fill="#e2e8f0"/>
+<rect x="250" y="389" width="288.12" height="28" rx="4" fill="#137b80"/>
+<text x="548.12" y="409" font-size="14" font-weight="600">4.161 мс</text>
+</g>
+</svg>
